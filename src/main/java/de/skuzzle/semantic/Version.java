@@ -57,7 +57,9 @@ import java.util.Locale;
  */
 public final class Version implements Comparable<Version>, Serializable {
 
-    /** Conforms to all Version implementations since 0.6.0 */
+    /**
+     * Conforms to all Version implementations since 0.6.0
+     */
     private static final long serialVersionUID = 6034927062401119911L;
 
     private static final String[] EMPTY_ARRAY = new String[0];
@@ -109,7 +111,7 @@ public final class Version implements Comparable<Version>, Serializable {
 
         @Override
         public int compare(Version o1, Version o2) {
-            return o1.compareTo(o2);
+            throw new UnsupportedOperationException("STUB: not implemented");
         }
     };
 
@@ -128,7 +130,7 @@ public final class Version implements Comparable<Version>, Serializable {
 
         @Override
         public int compare(Version o1, Version o2) {
-            return o1.compareToWithBuildMetaData(o2);
+            throw new UnsupportedOperationException("STUB: not implemented");
         }
     };
 
@@ -136,31 +138,49 @@ public final class Version implements Comparable<Version>, Serializable {
 
     // state machine states for parsing a version string
     private static final int STATE_MAJOR_INIT = 0;
+
     private static final int STATE_MAJOR_LEADING_ZERO = 1;
+
     private static final int STATE_MAJOR_DEFAULT = 2;
+
     private static final int STATE_MINOR_INIT = 3;
+
     private static final int STATE_MINOR_LEADING_ZERO = 4;
+
     private static final int STATE_MINOR_DEFAULT = 5;
+
     private static final int STATE_PATCH_INIT = 6;
+
     private static final int STATE_PATCH_LEADING_ZERO = 7;
+
     private static final int STATE_PATCH_DEFAULT = 8;
+
     private static final int STATE_PRERELEASE_INIT = 9;
+
     private static final int STATE_BUILDMD_INIT = 10;
 
     private static final int STATE_PART_INIT = 0;
+
     private static final int STATE_PART_LEADING_ZERO = 1;
+
     private static final int STATE_PART_NUMERIC = 2;
+
     private static final int STATE_PART_DEFAULT = 3;
 
     private static final int DECIMAL = 10;
 
     private static final int EOS = -1;
+
     private static final int FAILURE = -2;
 
     private final int major;
+
     private final int minor;
+
     private final int patch;
+
     private final String[] preReleaseParts;
+
     private final String[] buildMetaDataParts;
 
     // Since 1.1.0
@@ -168,16 +188,18 @@ public final class Version implements Comparable<Version>, Serializable {
     // see #readResolve method
     @Deprecated
     private String preRelease;
+
     @Deprecated
     private String buildMetaData;
 
     // store hash code once it has been calculated
     private static final int NOT_YET_CALCULATED = 2;
+
     private static final int HASH_PRIME = 31;
+
     private volatile int hash = NOT_YET_CALCULATED;
 
-    private Version(int major, int minor, int patch, String[] preRelease,
-            String[] buildMd) {
+    private Version(int major, int minor, int patch, String[] preRelease, String[] buildMd) {
         checkParams(major, minor, patch);
         this.major = major;
         this.minor = minor;
@@ -195,211 +217,187 @@ public final class Version implements Comparable<Version>, Serializable {
          * String could not be parsed correctly. Condition and mutation coverage is
          * extremely high to ensure correctness.
          */
-
         // note: getting the char array once is faster than calling charAt multiple times
         final char[] stream = s.toCharArray();
         int major = 0;
         int minor = 0;
         int patch = 0;
         int state = STATE_MAJOR_INIT;
-
         List<String> preRelease = null;
         List<String> buildMd = null;
         loop: for (int i = 0; i <= stream.length; ++i) {
             final int c = i < stream.length ? stream[i] : EOS;
-
-            switch (state) {
-
-            // Parse major part
-            case STATE_MAJOR_INIT:
-                if (c == '0') {
-                    state = STATE_MAJOR_LEADING_ZERO;
-                } else if (c >= '1' && c <= '9') {
-                    major = major * DECIMAL + Character.digit(c, DECIMAL);
-                    state = STATE_MAJOR_DEFAULT;
-                } else if (verifyOnly) {
-                    return null;
-                } else {
-                    throw unexpectedChar(s, c);
-                }
-                break;
-            case STATE_MAJOR_LEADING_ZERO:
-                if (c == '.') {
-                    // single 0 is allowed
-                    state = STATE_MINOR_INIT;
-                } else if (c >= '0' && c <= '9') {
-                    if (verifyOnly) {
+            switch(state) {
+                // Parse major part
+                case STATE_MAJOR_INIT:
+                    if (c == '0') {
+                        state = STATE_MAJOR_LEADING_ZERO;
+                    } else if (c >= '1' && c <= '9') {
+                        major = major * DECIMAL + Character.digit(c, DECIMAL);
+                        state = STATE_MAJOR_DEFAULT;
+                    } else if (verifyOnly) {
+                        return null;
+                    } else {
+                        throw unexpectedChar(s, c);
+                    }
+                    break;
+                case STATE_MAJOR_LEADING_ZERO:
+                    if (c == '.') {
+                        // single 0 is allowed
+                        state = STATE_MINOR_INIT;
+                    } else if (c >= '0' && c <= '9') {
+                        if (verifyOnly) {
+                            return null;
+                        }
+                        throw illegalLeadingChar(s, '0', "major");
+                    } else if (verifyOnly) {
+                        return null;
+                    } else {
+                        throw unexpectedChar(s, c);
+                    }
+                    break;
+                case STATE_MAJOR_DEFAULT:
+                    if (c >= '0' && c <= '9') {
+                        major = major * DECIMAL + Character.digit(c, DECIMAL);
+                    } else if (c == '.') {
+                        state = STATE_MINOR_INIT;
+                    } else if (verifyOnly) {
+                        return null;
+                    } else {
+                        throw unexpectedChar(s, c);
+                    }
+                    break;
+                // parse minor part
+                case STATE_MINOR_INIT:
+                    if (c == '0') {
+                        state = STATE_MINOR_LEADING_ZERO;
+                    } else if (c >= '1' && c <= '9') {
+                        minor = minor * DECIMAL + Character.digit(c, DECIMAL);
+                        state = STATE_MINOR_DEFAULT;
+                    } else if (verifyOnly) {
+                        return null;
+                    } else {
+                        throw unexpectedChar(s, c);
+                    }
+                    break;
+                case STATE_MINOR_LEADING_ZERO:
+                    if (c == '.') {
+                        // single 0 is allowed
+                        state = STATE_PATCH_INIT;
+                    } else if (c >= '0' && c <= '9') {
+                        if (verifyOnly) {
+                            return null;
+                        }
+                        throw illegalLeadingChar(s, '0', "minor");
+                    } else if (verifyOnly) {
+                        return null;
+                    } else {
+                        throw unexpectedChar(s, c);
+                    }
+                    break;
+                case STATE_MINOR_DEFAULT:
+                    if (c >= '0' && c <= '9') {
+                        minor = minor * DECIMAL + Character.digit(c, DECIMAL);
+                    } else if (c == '.') {
+                        state = STATE_PATCH_INIT;
+                    } else if (verifyOnly) {
+                        return null;
+                    } else {
+                        throw unexpectedChar(s, c);
+                    }
+                    break;
+                // parse patch part
+                case STATE_PATCH_INIT:
+                    if (c == '0') {
+                        state = STATE_PATCH_LEADING_ZERO;
+                    } else if (c >= '1' && c <= '9') {
+                        patch = patch * DECIMAL + Character.digit(c, DECIMAL);
+                        state = STATE_PATCH_DEFAULT;
+                    } else if (verifyOnly) {
+                        return null;
+                    } else {
+                        throw unexpectedChar(s, c);
+                    }
+                    break;
+                case STATE_PATCH_LEADING_ZERO:
+                    if (c == '-') {
+                        // single 0 is allowed
+                        state = STATE_PRERELEASE_INIT;
+                    } else if (c == '+') {
+                        state = STATE_BUILDMD_INIT;
+                    } else if (c == EOS) {
+                        break loop;
+                    } else if (c >= '0' && c <= '9') {
+                        if (verifyOnly) {
+                            return null;
+                        }
+                        throw illegalLeadingChar(s, '0', "patch");
+                    } else if (verifyOnly) {
+                        return null;
+                    } else {
+                        throw unexpectedChar(s, c);
+                    }
+                    break;
+                case STATE_PATCH_DEFAULT:
+                    if (c >= '0' && c <= '9') {
+                        patch = patch * DECIMAL + Character.digit(c, DECIMAL);
+                    } else if (c == '-') {
+                        state = STATE_PRERELEASE_INIT;
+                    } else if (c == '+') {
+                        state = STATE_BUILDMD_INIT;
+                    } else if (c != EOS) {
+                        // eos is allowed here
+                        if (verifyOnly) {
+                            return null;
+                        }
+                        throw unexpectedChar(s, c);
+                    }
+                    break;
+                case STATE_PRERELEASE_INIT:
+                    preRelease = verifyOnly ? null : new ArrayList<String>();
+                    i = parseID(stream, s, i, verifyOnly, false, true, preRelease, "pre-release");
+                    if (i == FAILURE) {
+                        // implies verifyOnly == true, otherwise exception would have been
+                        // thrown
                         return null;
                     }
-                    throw illegalLeadingChar(s, '0', "major");
-                } else if (verifyOnly) {
-                    return null;
-                } else {
-                    throw unexpectedChar(s, c);
-                }
-                break;
-            case STATE_MAJOR_DEFAULT:
-                if (c >= '0' && c <= '9') {
-                    major = major * DECIMAL + Character.digit(c, DECIMAL);
-                } else if (c == '.') {
-                    state = STATE_MINOR_INIT;
-                } else if (verifyOnly) {
-                    return null;
-                } else {
-                    throw unexpectedChar(s, c);
-                }
-                break;
-
-            // parse minor part
-            case STATE_MINOR_INIT:
-                if (c == '0') {
-                    state = STATE_MINOR_LEADING_ZERO;
-                } else if (c >= '1' && c <= '9') {
-                    minor = minor * DECIMAL + Character.digit(c, DECIMAL);
-                    state = STATE_MINOR_DEFAULT;
-                } else if (verifyOnly) {
-                    return null;
-                } else {
-                    throw unexpectedChar(s, c);
-                }
-                break;
-            case STATE_MINOR_LEADING_ZERO:
-                if (c == '.') {
-                    // single 0 is allowed
-                    state = STATE_PATCH_INIT;
-                } else if (c >= '0' && c <= '9') {
-                    if (verifyOnly) {
+                    final int c1 = i < stream.length ? stream[i] : EOS;
+                    if (c1 == '+') {
+                        state = STATE_BUILDMD_INIT;
+                    } else {
+                        break loop;
+                    }
+                    break;
+                case STATE_BUILDMD_INIT:
+                    buildMd = verifyOnly ? null : new ArrayList<String>();
+                    i = parseID(stream, s, i, verifyOnly, true, false, buildMd, "build-meta-data");
+                    if (i == FAILURE) {
+                        // implies verifyOnly == true, otherwise exception would have been
+                        // thrown
                         return null;
                     }
-                    throw illegalLeadingChar(s, '0', "minor");
-                } else if (verifyOnly) {
-                    return null;
-                } else {
-                    throw unexpectedChar(s, c);
-                }
-                break;
-            case STATE_MINOR_DEFAULT:
-                if (c >= '0' && c <= '9') {
-                    minor = minor * DECIMAL + Character.digit(c, DECIMAL);
-                } else if (c == '.') {
-                    state = STATE_PATCH_INIT;
-                } else if (verifyOnly) {
-                    return null;
-                } else {
-                    throw unexpectedChar(s, c);
-                }
-                break;
-
-            // parse patch part
-            case STATE_PATCH_INIT:
-                if (c == '0') {
-                    state = STATE_PATCH_LEADING_ZERO;
-                } else if (c >= '1' && c <= '9') {
-                    patch = patch * DECIMAL + Character.digit(c, DECIMAL);
-                    state = STATE_PATCH_DEFAULT;
-                } else if (verifyOnly) {
-                    return null;
-                } else {
-                    throw unexpectedChar(s, c);
-                }
-                break;
-            case STATE_PATCH_LEADING_ZERO:
-                if (c == '-') {
-                    // single 0 is allowed
-                    state = STATE_PRERELEASE_INIT;
-                } else if (c == '+') {
-                    state = STATE_BUILDMD_INIT;
-                } else if (c == EOS) {
                     break loop;
-                } else if (c >= '0' && c <= '9') {
-                    if (verifyOnly) {
-                        return null;
-                    }
-                    throw illegalLeadingChar(s, '0', "patch");
-                } else if (verifyOnly) {
-                    return null;
-                } else {
-                    throw unexpectedChar(s, c);
-                }
-                break;
-            case STATE_PATCH_DEFAULT:
-                if (c >= '0' && c <= '9') {
-                    patch = patch * DECIMAL + Character.digit(c, DECIMAL);
-                } else if (c == '-') {
-                    state = STATE_PRERELEASE_INIT;
-                } else if (c == '+') {
-                    state = STATE_BUILDMD_INIT;
-                } else if (c != EOS) {
-                    // eos is allowed here
-                    if (verifyOnly) {
-                        return null;
-                    }
-                    throw unexpectedChar(s, c);
-                }
-                break;
-            case STATE_PRERELEASE_INIT:
-
-                preRelease = verifyOnly ? null : new ArrayList<String>();
-                i = parseID(stream, s, i, verifyOnly, false, true, preRelease,
-                        "pre-release");
-                if (i == FAILURE) {
-                    // implies verifyOnly == true, otherwise exception would have been
-                    // thrown
-                    return null;
-                }
-                final int c1 = i < stream.length ? stream[i] : EOS;
-
-                if (c1 == '+') {
-                    state = STATE_BUILDMD_INIT;
-                } else {
-                    break loop;
-                }
-                break;
-
-            case STATE_BUILDMD_INIT:
-                buildMd = verifyOnly ? null : new ArrayList<String>();
-                i = parseID(stream, s, i, verifyOnly, true, false, buildMd,
-                        "build-meta-data");
-                if (i == FAILURE) {
-                    // implies verifyOnly == true, otherwise exception would have been
-                    // thrown
-                    return null;
-                }
-
-                break loop;
-            default:
-                throw new IllegalStateException("Illegal state: " + state);
+                default:
+                    throw new IllegalStateException("Illegal state: " + state);
             }
         }
-        final String[] prerelease = preRelease == null ? EMPTY_ARRAY
-                : preRelease.toArray(new String[preRelease.size()]);
-        final String[] buildmetadata = buildMd == null ? EMPTY_ARRAY
-                : buildMd.toArray(new String[buildMd.size()]);
+        final String[] prerelease = preRelease == null ? EMPTY_ARRAY : preRelease.toArray(new String[preRelease.size()]);
+        final String[] buildmetadata = buildMd == null ? EMPTY_ARRAY : buildMd.toArray(new String[buildMd.size()]);
         return new Version(major, minor, patch, prerelease, buildmetadata);
     }
 
-    private static int parseID(char[] stream, String full, int start, boolean verifyOnly,
-            boolean allowLeading0, boolean preRelease, List<String> parts,
-            String partName) {
-
+    private static int parseID(char[] stream, String full, int start, boolean verifyOnly, boolean allowLeading0, boolean preRelease, List<String> parts, String partName) {
         assert verifyOnly || parts != null;
-
-        final StringBuilder b = verifyOnly
-                ? null
-                : new StringBuilder(stream.length - start);
-
+        final StringBuilder b = verifyOnly ? null : new StringBuilder(stream.length - start);
         int i = start;
         while (i <= stream.length) {
-
-            i = parseIDPart(stream, full, i, verifyOnly, allowLeading0, preRelease, true,
-                    b, partName);
+            i = parseIDPart(stream, full, i, verifyOnly, allowLeading0, preRelease, true, b, partName);
             if (i == FAILURE) {
                 // implies verifyOnly == true, otherwise exception would have been thrown
                 return FAILURE;
             } else if (!verifyOnly) {
                 parts.add(b.toString());
             }
-
             final int c = i < stream.length ? stream[i] : EOS;
             if (c == '.') {
                 // keep looping
@@ -412,129 +410,114 @@ public final class Version implements Comparable<Version>, Serializable {
         throw new IllegalStateException();
     }
 
-    private static int parseIDPart(char[] stream, String full, int start,
-            boolean verifyOnly,
-            boolean allowLeading0, boolean preRelease, boolean allowDot,
-            StringBuilder b, String partName) {
-
+    private static int parseIDPart(char[] stream, String full, int start, boolean verifyOnly, boolean allowLeading0, boolean preRelease, boolean allowDot, StringBuilder b, String partName) {
         if (b != null) {
             b.setLength(0);
         }
-
         int state = STATE_PART_INIT;
         for (int i = start; i <= stream.length; ++i) {
             final int c = i < stream.length ? stream[i] : EOS;
-
-            switch (state) {
-            case STATE_PART_INIT:
-                if (c == '0' && !allowLeading0) {
-                    state = STATE_PART_LEADING_ZERO;
-                    if (b != null) {
-                        b.append('0');
+            switch(state) {
+                case STATE_PART_INIT:
+                    if (c == '0' && !allowLeading0) {
+                        state = STATE_PART_LEADING_ZERO;
+                        if (b != null) {
+                            b.append('0');
+                        }
+                    } else if (c == '-' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9') {
+                        if (b != null) {
+                            b.appendCodePoint(c);
+                        }
+                        state = STATE_PART_DEFAULT;
+                    } else if (c == '.') {
+                        if (verifyOnly) {
+                            return FAILURE;
+                        }
+                        throw unexpectedChar(full, -1);
+                    } else {
+                        if (verifyOnly) {
+                            return FAILURE;
+                        }
+                        throw unexpectedChar(full, c);
                     }
-                } else if (c == '-' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
-                        || c >= '0' && c <= '9') {
-                    if (b != null) {
-                        b.appendCodePoint(c);
-                    }
-                    state = STATE_PART_DEFAULT;
-                } else if (c == '.') {
-                    if (verifyOnly) {
+                    break;
+                case STATE_PART_LEADING_ZERO:
+                    // when in this state we consumed a single '0'
+                    if (c == '-' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z') {
+                        if (b != null) {
+                            b.appendCodePoint(c);
+                        }
+                        state = STATE_PART_DEFAULT;
+                    } else if (c >= '0' && c <= '9') {
+                        if (b != null) {
+                            b.appendCodePoint(c);
+                        }
+                        state = STATE_PART_NUMERIC;
+                    } else if (c == '.' && allowDot || c == EOS || c == '+' && preRelease) {
+                        // if we are parsing a pre release part it can be terminated by a
+                        // '+' in case a build meta data follows
+                        // here, this part consist of a single '0'
+                        return i;
+                    } else if (verifyOnly) {
                         return FAILURE;
+                    } else {
+                        throw unexpectedChar(full, c);
                     }
-                    throw unexpectedChar(full, -1);
-                } else {
-                    if (verifyOnly) {
+                    break;
+                case STATE_PART_NUMERIC:
+                    // when in this state, the part began with a '0' and we only consumed
+                    // numeric chars so far
+                    if (c == '-' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z') {
+                        if (b != null) {
+                            b.appendCodePoint(c);
+                        }
+                        state = STATE_PART_DEFAULT;
+                    } else if (c >= '0' && c <= '9') {
+                        if (b != null) {
+                            b.appendCodePoint(c);
+                        }
+                    } else if (c == '.' || c == EOS || c == '+' && preRelease) {
+                        // if we are parsing a pre release part it can be terminated by a
+                        // '+' in case a build meta data follows
+                        if (verifyOnly) {
+                            return FAILURE;
+                        }
+                        throw illegalLeadingChar(full, '0', partName);
+                    } else if (verifyOnly) {
                         return FAILURE;
+                    } else {
+                        throw unexpectedChar(full, c);
                     }
-                    throw unexpectedChar(full, c);
-                }
-                break;
-            case STATE_PART_LEADING_ZERO:
-                // when in this state we consumed a single '0'
-                if (c == '-' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z') {
-                    if (b != null) {
-                        b.appendCodePoint(c);
-                    }
-                    state = STATE_PART_DEFAULT;
-                } else if (c >= '0' && c <= '9') {
-                    if (b != null) {
-                        b.appendCodePoint(c);
-                    }
-                    state = STATE_PART_NUMERIC;
-                } else if (c == '.' && allowDot || c == EOS || c == '+' && preRelease) {
-                    // if we are parsing a pre release part it can be terminated by a
-                    // '+' in case a build meta data follows
-
-                    // here, this part consist of a single '0'
-                    return i;
-                } else if (verifyOnly) {
-                    return FAILURE;
-                } else {
-                    throw unexpectedChar(full, c);
-                }
-                break;
-            case STATE_PART_NUMERIC:
-                // when in this state, the part began with a '0' and we only consumed
-                // numeric chars so far
-                if (c == '-' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z') {
-                    if (b != null) {
-                        b.appendCodePoint(c);
-                    }
-                    state = STATE_PART_DEFAULT;
-                } else if (c >= '0' && c <= '9') {
-                    if (b != null) {
-                        b.appendCodePoint(c);
-                    }
-                } else if (c == '.' || c == EOS || c == '+' && preRelease) {
-                    // if we are parsing a pre release part it can be terminated by a
-                    // '+' in case a build meta data follows
-
-                    if (verifyOnly) {
+                    break;
+                case STATE_PART_DEFAULT:
+                    if (c == '-' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9') {
+                        if (b != null) {
+                            b.appendCodePoint(c);
+                        }
+                    } else if (c == '.' && allowDot || c == EOS || c == '+' && preRelease) {
+                        // if we are parsing a pre release part it can be terminated by a
+                        // '+' in case a build meta data follows
+                        return i;
+                    } else if (verifyOnly) {
                         return FAILURE;
+                    } else {
+                        throw unexpectedChar(full, c);
                     }
-                    throw illegalLeadingChar(full, '0', partName);
-                } else if (verifyOnly) {
-                    return FAILURE;
-                } else {
-                    throw unexpectedChar(full, c);
-                }
-                break;
-            case STATE_PART_DEFAULT:
-                if (c == '-' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
-                        || c >= '0' && c <= '9') {
-                    if (b != null) {
-                        b.appendCodePoint(c);
-                    }
-                } else if (c == '.' && allowDot || c == EOS || c == '+' && preRelease) {
-                    // if we are parsing a pre release part it can be terminated by a
-                    // '+' in case a build meta data follows
-                    return i;
-                } else if (verifyOnly) {
-                    return FAILURE;
-                } else {
-                    throw unexpectedChar(full, c);
-                }
-                break;
+                    break;
             }
         }
-
         throw new IllegalStateException();
     }
 
-    private static VersionFormatException illegalLeadingChar(String v, int c,
-            String part) {
-        return new VersionFormatException(
-                String.format("Illegal leading char '%c' in %s part of %s", c, part, v));
+    private static VersionFormatException illegalLeadingChar(String v, int c, String part) {
+        return new VersionFormatException(String.format("Illegal leading char '%c' in %s part of %s", c, part, v));
     }
 
     private static VersionFormatException unexpectedChar(String v, int c) {
         if (c == EOS) {
-            return new VersionFormatException(String.format(
-                    "Incomplete version part in %s", v));
+            return new VersionFormatException(String.format("Incomplete version part in %s", v));
         }
-        return new VersionFormatException(
-                String.format("Unexpected char in %s: %c", v, c));
+        return new VersionFormatException(String.format("Unexpected char in %s: %c", v, c));
     }
 
     /**
@@ -547,8 +530,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.1.0
      */
     public Version withMajor(int newMajor) {
-        return new Version(newMajor, this.minor, this.patch, this.preReleaseParts,
-                this.buildMetaDataParts);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -561,8 +543,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.1.0
      */
     public Version withMinor(int newMinor) {
-        return new Version(this.major, newMinor, this.patch, this.preReleaseParts,
-                this.buildMetaDataParts);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -575,8 +556,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.1.0
      */
     public Version withPatch(int newPatch) {
-        return new Version(this.major, this.minor, newPatch, this.preReleaseParts,
-                this.buildMetaDataParts);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -592,10 +572,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.1.0
      */
     public Version withPreRelease(String newPreRelease) {
-        require(newPreRelease != null, "newPreRelease is null");
-        final String[] newPreReleaseParts = parsePreRelease(newPreRelease);
-        return new Version(this.major, this.minor, this.patch, newPreReleaseParts,
-                this.buildMetaDataParts);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -609,7 +586,6 @@ public final class Version implements Comparable<Version>, Serializable {
      * <p>
      * A single part within the array is allowed to contain a dot ('.'). Such parts will
      * be treated as if the array contained those parts as single elements.
-     *
      *
      * <pre>
      * v.withPreRelease(new String[] { "a.b" })
@@ -625,11 +601,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.2.0
      */
     public Version withPreRelease(String[] newPreRelease) {
-        require(newPreRelease != null, "newPreRelease is null");
-        final String joined = join(newPreRelease);
-        final String[] newPreReleaseParts = parsePreRelease(joined);
-        return new Version(this.major, this.minor, this.patch, newPreReleaseParts,
-                this.buildMetaDataParts);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -645,10 +617,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.1.0
      */
     public Version withBuildMetaData(String newBuildMetaData) {
-        require(newBuildMetaData != null, "newBuildMetaData is null");
-        final String[] newBuildMdParts = parseBuildMd(newBuildMetaData);
-        return new Version(this.major, this.minor, this.patch, this.preReleaseParts,
-                newBuildMdParts);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -661,7 +630,6 @@ public final class Version implements Comparable<Version>, Serializable {
      *
      * A single part within the array is allowed to contain a dot ('.'). Such parts will
      * be treated as if the array contained those parts as single elements.
-     *
      *
      * <pre>
      * v.withBuildMetaData(new String[] { "a.b" })
@@ -677,28 +645,21 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.2.0
      */
     public Version withBuildMetaData(String[] newBuildMetaData) {
-        require(newBuildMetaData != null, "newBuildMetaData is null");
-        final String joined = join(newBuildMetaData);
-        final String[] newBuildMdParts = parseBuildMd(joined);
-        return new Version(this.major, this.minor, this.patch, this.preReleaseParts,
-                newBuildMdParts);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
-    private String[] verifyAndCopyArray(String parts[], boolean allowLeading0) {
+    private String[] verifyAndCopyArray(String[] parts, boolean allowLeading0) {
         final String[] result = new String[parts.length];
         for (int i = 0; i < parts.length; ++i) {
             final String part = parts[i];
             require(part != null, "version part is null");
             if (part.isEmpty()) {
-                throw new VersionFormatException(
-                        "Incomplete version part in " + join(parts));
+                throw new VersionFormatException("Incomplete version part in " + join(parts));
             }
             result[i] = part;
-
             // note: pass "pre-release" because this string will not be used when parsing
             // build-meta-data
-            parseIDPart(part.toCharArray(), part, 0, false, allowLeading0, false, false,
-                    null, "pre-release");
+            parseIDPart(part.toCharArray(), part, 0, false, allowLeading0, false, false, null, "pre-release");
         }
         return result;
     }
@@ -710,7 +671,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 2.1.0
      */
     public Version toStable() {
-        return new Version(this.major, this.minor, this.patch, EMPTY_ARRAY, EMPTY_ARRAY);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -724,7 +685,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.2.0
      */
     public Version nextMajor() {
-        return new Version(this.major + 1, 0, 0, EMPTY_ARRAY, EMPTY_ARRAY);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -742,9 +703,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.2.0
      */
     public Version nextMajor(String newPrelease) {
-        require(newPrelease != null, "newPreRelease is null");
-        final String[] preReleaseParts = parsePreRelease(newPrelease);
-        return new Version(this.major + 1, 0, 0, preReleaseParts, EMPTY_ARRAY);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -762,9 +721,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.2.0
      */
     public Version nextMajor(String[] newPrelease) {
-        require(newPrelease != null, "newPreRelease is null");
-        final String[] newPreReleaseParts = verifyAndCopyArray(newPrelease, false);
-        return new Version(this.major + 1, 0, 0, newPreReleaseParts, EMPTY_ARRAY);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -777,7 +734,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.2.0
      */
     public Version nextMinor() {
-        return new Version(this.major, this.minor + 1, 0, EMPTY_ARRAY, EMPTY_ARRAY);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -795,9 +752,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.2.0
      */
     public Version nextMinor(String newPrelease) {
-        require(newPrelease != null, "newPreRelease is null");
-        final String[] preReleaseParts = parsePreRelease(newPrelease);
-        return new Version(this.major, this.minor + 1, 0, preReleaseParts, EMPTY_ARRAY);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -815,10 +770,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.2.0
      */
     public Version nextMinor(String[] newPrelease) {
-        require(newPrelease != null, "newPreRelease is null");
-        final String[] newPreReleaseParts = verifyAndCopyArray(newPrelease, false);
-        return new Version(this.major, this.minor + 1, 0, newPreReleaseParts,
-                EMPTY_ARRAY);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -832,8 +784,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.2.0
      */
     public Version nextPatch() {
-        return new Version(this.major, this.minor, this.patch + 1, EMPTY_ARRAY,
-                EMPTY_ARRAY);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -851,10 +802,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.2.0
      */
     public Version nextPatch(String newPrelease) {
-        require(newPrelease != null, "newPreRelease is null");
-        final String[] preReleaseParts = parsePreRelease(newPrelease);
-        return new Version(this.major, this.minor, this.patch + 1, preReleaseParts,
-                EMPTY_ARRAY);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -872,10 +820,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.2.0
      */
     public Version nextPatch(String[] newPrelease) {
-        require(newPrelease != null, "newPreRelease is null");
-        final String[] newPreReleaseParts = verifyAndCopyArray(newPrelease, false);
-        return new Version(this.major, this.minor, this.patch + 1, newPreReleaseParts,
-                EMPTY_ARRAY);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -922,9 +867,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.2.0
      */
     public Version nextPreRelease() {
-        final String[] newPreReleaseParts = incrementIdentifier(this.preReleaseParts);
-        return new Version(this.major, this.minor, this.patch, newPreReleaseParts,
-                EMPTY_ARRAY);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -971,9 +914,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.2.0
      */
     public Version nextBuildMetaData() {
-        final String[] newBuildMetaData = incrementIdentifier(this.buildMetaDataParts);
-        return new Version(this.major, this.minor, this.patch, this.preReleaseParts,
-                newBuildMetaData);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     private String[] incrementIdentifier(String[] parts) {
@@ -982,7 +923,6 @@ public final class Version implements Comparable<Version>, Serializable {
         }
         final int lastIdx = parts.length - 1;
         final String lastPart = parts[lastIdx];
-
         int num = isNumeric(lastPart);
         int newLength = parts.length;
         if (num >= 0) {
@@ -1004,13 +944,12 @@ public final class Version implements Comparable<Version>, Serializable {
      * Note: this method does not throw an exception upon <code>null</code> input, but
      * returns <code>false</code> instead.
      *
-     *
      * @param version The String to check.
      * @return Whether the given String is formatted as a semantic version.
      * @since 0.5.0
      */
     public static boolean isValidVersion(String version) {
-        return version != null && !version.isEmpty() && parse(version, true) != null;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1028,14 +967,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 0.5.0
      */
     public static boolean isValidPreRelease(String preRelease) {
-        if (preRelease == null) {
-            return false;
-        } else if (preRelease.isEmpty()) {
-            return true;
-        }
-
-        return parseID(preRelease.toCharArray(), preRelease, 0, true, false, false, null,
-                "") != FAILURE;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1048,20 +980,12 @@ public final class Version implements Comparable<Version>, Serializable {
      * Note: this method does not throw an exception upon <code>null</code> input, but
      * returns <code>false</code> instead.
      *
-     *
      * @param buildMetaData The String to check.
      * @return Whether the given String is a valid build meta data identifier.
      * @since 0.5.0
      */
     public static boolean isValidBuildMetaData(String buildMetaData) {
-        if (buildMetaData == null) {
-            return false;
-        } else if (buildMetaData.isEmpty()) {
-            return true;
-        }
-
-        return parseID(buildMetaData.toCharArray(), buildMetaData, 0, true, true, false,
-                null, "") != FAILURE;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1075,11 +999,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 0.4.0
      */
     public static Version max(Version v1, Version v2) {
-        require(v1 != null, "v1 is null");
-        require(v2 != null, "v2 is null");
-        return compare(v1, v2, false) < 0
-                ? v2
-                : v1;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1093,11 +1013,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 0.4.0
      */
     public static Version min(Version v1, Version v2) {
-        require(v1 != null, "v1 is null");
-        require(v2 != null, "v2 is null");
-        return compare(v1, v2, false) <= 0
-                ? v1
-                : v2;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1124,11 +1040,9 @@ public final class Version implements Comparable<Version>, Serializable {
      * &lt; 1.0.0-alpha.1 &lt; 1.0.0-alpha.beta &lt; 1.0.0-beta &lt; 1.0.0-beta.2 &lt;
      * 1.0.0-beta.11 &lt; 1.0.0-rc.1 &lt; 1.0.0. </em>
      *
-     *
      * <p>
      * This method fulfills the general contract for Java's {@link Comparator Comparators}
      * and {@link Comparable Comparables}.
-     *
      *
      * @param v1 The first version for comparison.
      * @param v2 The second version for comparison.
@@ -1138,13 +1052,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 0.2.0
      */
     public static int compare(Version v1, Version v2) {
-        // throw NPE to comply with Comparable specification
-        if (v1 == null) {
-            throw new NullPointerException("v1 is null");
-        } else if (v2 == null) {
-            throw new NullPointerException("v2 is null");
-        }
-        return compare(v1, v2, false);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1157,11 +1065,9 @@ public final class Version implements Comparable<Version>, Serializable {
      * identifiers. Considering of build meta data first kicks in if both versions are
      * equal when using their natural order.
      *
-     *
      * <p>
      * This method fulfills the general contract for Java's {@link Comparator Comparators}
      * and {@link Comparable Comparables}.
-     *
      *
      * @param v1 The first version for comparison.
      * @param v2 The second version for comparison.
@@ -1171,17 +1077,10 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 0.3.0
      */
     public static int compareWithBuildMetaData(Version v1, Version v2) {
-        // throw NPE to comply with Comparable specification
-        if (v1 == null) {
-            throw new NullPointerException("v1 is null");
-        } else if (v2 == null) {
-            throw new NullPointerException("v2 is null");
-        }
-        return compare(v1, v2, true);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
-    private static int compare(Version v1, Version v2,
-            boolean withBuildMetaData) {
+    private static int compare(Version v1, Version v2, boolean withBuildMetaData) {
         int result = 0;
         if (v1 != v2) {
             final int mc, mm, mp, pr, md;
@@ -1238,7 +1137,6 @@ public final class Version implements Comparable<Version>, Serializable {
                 return r;
             }
         }
-
         // all id's are equal, so compare amount of id's
         return compareInt(parts1.length, parts2.length);
     }
@@ -1246,7 +1144,6 @@ public final class Version implements Comparable<Version>, Serializable {
     private static int compareIdentifierParts(String p1, String p2) {
         final int num1 = isNumeric(p1);
         final int num2 = isNumeric(p2);
-
         final int result;
         if (num1 < 0 && num2 < 0) {
             // both are not numerical -> compare lexically
@@ -1274,7 +1171,6 @@ public final class Version implements Comparable<Version>, Serializable {
     private static int isNumeric(String s) {
         final char[] chars = s.toCharArray();
         int num = 0;
-
         // note: this method does not account for leading zeroes as could occur in build
         // meta data parts. Leading zeroes are thus simply ignored when parsing the
         // number.
@@ -1292,8 +1188,7 @@ public final class Version implements Comparable<Version>, Serializable {
     private static String[] parsePreRelease(String preRelease) {
         if (preRelease != null && !preRelease.isEmpty()) {
             final List<String> parts = new ArrayList<String>();
-            parseID(preRelease.toCharArray(), preRelease, 0, false, false, false, parts,
-                    "pre-release");
+            parseID(preRelease.toCharArray(), preRelease, 0, false, false, false, parts, "pre-release");
             return parts.toArray(new String[parts.size()]);
         }
         return EMPTY_ARRAY;
@@ -1302,16 +1197,13 @@ public final class Version implements Comparable<Version>, Serializable {
     private static String[] parseBuildMd(String buildMetaData) {
         if (buildMetaData != null && !buildMetaData.isEmpty()) {
             final List<String> parts = new ArrayList<String>();
-            parseID(buildMetaData.toCharArray(), buildMetaData, 0, false, true, false,
-                    parts, "build-meta-data");
+            parseID(buildMetaData.toCharArray(), buildMetaData, 0, false, true, false, parts, "build-meta-data");
             return parts.toArray(new String[parts.size()]);
         }
         return EMPTY_ARRAY;
     }
 
-    private static final Version createInternal(int major, int minor, int patch,
-            String preRelease, String buildMetaData) {
-
+    private static final Version createInternal(int major, int minor, int patch, String preRelease, String buildMetaData) {
         final String[] preReleaseParts = parsePreRelease(preRelease);
         final String[] buildMdParts = parseBuildMd(buildMetaData);
         return new Version(major, minor, patch, preReleaseParts, buildMdParts);
@@ -1334,12 +1226,8 @@ public final class Version implements Comparable<Version>, Serializable {
      * @throws VersionFormatException If {@code preRelease} or {@code buildMetaData} does
      *             not conform to the semantic version specification.
      */
-    public static final Version create(int major, int minor, int patch,
-            String preRelease,
-            String buildMetaData) {
-        require(preRelease != null, "preRelease is null");
-        require(buildMetaData != null, "buildMetaData is null");
-        return createInternal(major, minor, patch, preRelease, buildMetaData);
+    public static final Version create(int major, int minor, int patch, String preRelease, String buildMetaData) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1357,9 +1245,8 @@ public final class Version implements Comparable<Version>, Serializable {
      * @throws VersionFormatException If {@code preRelease} is not empty and does not
      *             conform to the semantic versioning specification
      */
-    public static final Version create(int major, int minor, int patch,
-            String preRelease) {
-        return create(major, minor, patch, preRelease, "");
+    public static final Version create(int major, int minor, int patch, String preRelease) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1373,7 +1260,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @return The version instance.
      */
     public static final Version create(int major, int minor, int patch) {
-        return new Version(major, minor, patch, EMPTY_ARRAY, EMPTY_ARRAY);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1387,7 +1274,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 2.1.0
      */
     public static final Version create(int major, int minor) {
-        return new Version(major, minor, 0, EMPTY_ARRAY, EMPTY_ARRAY);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1400,7 +1287,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 2.1.0
      */
     public static final Version create(int major) {
-        return new Version(major, 0, 0, EMPTY_ARRAY, EMPTY_ARRAY);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     private static void checkParams(int major, int minor, int patch) {
@@ -1426,8 +1313,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @throws IllegalArgumentException If {@code versionString} is <code>null</code>.
      */
     public static final Version parseVersion(String versionString) {
-        require(versionString != null, "versionString is null");
-        return parse(versionString, false);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1440,23 +1326,14 @@ public final class Version implements Comparable<Version>, Serializable {
      * If {@code allowPreRelease} is <code>true</code>, the String is parsed according to
      * the normal semantic version specification.
      *
-     *
      * @param versionString The String to parse.
      * @param allowPreRelease Whether pre-release and build meta data field are allowed.
      * @return The parsed version.
      * @throws VersionFormatException If the String is no valid version
      * @since 0.4.0
      */
-    public static Version parseVersion(String versionString,
-            boolean allowPreRelease) {
-        final Version version = parseVersion(versionString);
-        if (!allowPreRelease && (version.isPreRelease() || version.hasBuildMetaData())) {
-            throw new VersionFormatException(String.format(
-                    "Version string '%s' is expected to have no pre-release or "
-                            + "build meta data part",
-                    versionString));
-        }
-        return version;
+    public static Version parseVersion(String versionString, boolean allowPreRelease) {
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1470,7 +1347,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @see #min(Version, Version)
      */
     public Version min(Version other) {
-        return min(this, other);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1484,7 +1361,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @see #max(Version, Version)
      */
     public Version max(Version other) {
-        return max(this, other);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1493,7 +1370,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @return The major version.
      */
     public int getMajor() {
-        return this.major;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1502,7 +1379,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @return The minor version.
      */
     public int getMinor() {
-        return this.minor;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1511,7 +1388,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @return The patch number.
      */
     public int getPatch() {
-        return this.patch;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1522,10 +1399,7 @@ public final class Version implements Comparable<Version>, Serializable {
      *         release part.
      */
     public String[] getPreReleaseParts() {
-        if (this.preReleaseParts.length == 0) {
-            return EMPTY_ARRAY;
-        }
-        return Arrays.copyOf(this.preReleaseParts, this.preReleaseParts.length);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1536,12 +1410,11 @@ public final class Version implements Comparable<Version>, Serializable {
      * Note: This method will always reconstruct a new String by joining the single
      * identifier parts.
      *
-     *
      * @return This version's pre release identifier or an empty String if this version
      *         has no such identifier.
      */
     public String getPreRelease() {
-        return join(this.preReleaseParts);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1552,12 +1425,11 @@ public final class Version implements Comparable<Version>, Serializable {
      * Note: This method will always reconstruct a new String by joining the single
      * identifier parts.
      *
-     *
      * @return The build meta data or an empty String if this version has no build meta
      *         data.
      */
     public String getBuildMetaData() {
-        return join(this.buildMetaDataParts);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     private static String join(String[] parts) {
@@ -1583,10 +1455,7 @@ public final class Version implements Comparable<Version>, Serializable {
      *         data part.
      */
     public String[] getBuildMetaDataParts() {
-        if (this.buildMetaDataParts.length == 0) {
-            return EMPTY_ARRAY;
-        }
-        return Arrays.copyOf(this.buildMetaDataParts, this.buildMetaDataParts.length);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1595,7 +1464,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @return <code>true</code> iff this version's major part is zero.
      */
     public boolean isInitialDevelopment() {
-        return this.major == 0;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1606,7 +1475,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 2.1.0
      */
     public boolean isStable() {
-        return this.preReleaseParts.length == 0;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1616,7 +1485,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @see #isStable()
      */
     public boolean isPreRelease() {
-        return this.preReleaseParts.length > 0;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1625,7 +1494,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @return <code>true</code> iff {@link #getBuildMetaData()} is not empty.
      */
     public boolean hasBuildMetaData() {
-        return this.buildMetaDataParts.length > 0;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1636,18 +1505,7 @@ public final class Version implements Comparable<Version>, Serializable {
      */
     @Override
     public String toString() {
-        final StringBuilder b = new StringBuilder(TO_STRING_ESTIMATE);
-        b.append(this.major).append(".")
-                .append(this.minor).append(".")
-                .append(this.patch);
-
-        if (isPreRelease()) {
-            b.append("-").append(getPreRelease());
-        }
-        if (hasBuildMetaData()) {
-            b.append("+").append(getBuildMetaData());
-        }
-        return b.toString();
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1659,11 +1517,7 @@ public final class Version implements Comparable<Version>, Serializable {
      */
     @Override
     public int hashCode() {
-        final int h = this.hash;
-        if (h == NOT_YET_CALCULATED) {
-            this.hash = calculateHashCode();
-        }
-        return this.hash;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     private int calculateHashCode() {
@@ -1687,7 +1541,7 @@ public final class Version implements Comparable<Version>, Serializable {
      */
     @Override
     public boolean equals(Object obj) {
-        return testEquality(obj, false);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1701,12 +1555,11 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 0.4.0
      */
     public boolean equalsWithBuildMetaData(Object obj) {
-        return testEquality(obj, true);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     private boolean testEquality(Object obj, boolean includeBuildMd) {
-        return obj == this || obj instanceof Version
-                && compare(this, (Version) obj, includeBuildMd) == 0;
+        return obj == this || obj instanceof Version && compare(this, (Version) obj, includeBuildMd) == 0;
     }
 
     /**
@@ -1721,7 +1574,7 @@ public final class Version implements Comparable<Version>, Serializable {
      */
     @Override
     public int compareTo(Version other) {
-        return compare(this, other);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1735,7 +1588,6 @@ public final class Version implements Comparable<Version>, Serializable {
      * identifiers. Considering of build meta data first kicks in if both versions are
      * equal when using their natural order.
      *
-     *
      * @param other The version to compare to.
      * @return A value lower than 0 if this &lt; other, a value greater than 0 if this
      *         &gt; other and 0 if this == other. The absolute value of the result has no
@@ -1743,7 +1595,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 0.3.0
      */
     public int compareToWithBuildMetaData(Version other) {
-        return compareWithBuildMetaData(this, other);
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1753,9 +1605,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.1.0
      */
     public Version toUpperCase() {
-        return new Version(this.major, this.minor, this.patch,
-                copyCase(this.preReleaseParts, true),
-                copyCase(this.buildMetaDataParts, true));
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1765,9 +1615,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.1.0
      */
     public Version toLowerCase() {
-        return new Version(this.major, this.minor, this.patch,
-                copyCase(this.preReleaseParts, false),
-                copyCase(this.buildMetaDataParts, false));
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     private static String[] copyCase(String[] source, boolean toUpper) {
@@ -1786,14 +1634,12 @@ public final class Version implements Comparable<Version>, Serializable {
      * Convenience method for {@code this.compareTo(other) > 0} except that this method
      * throws an {@link IllegalArgumentException} if other is null.
      *
-     *
      * @param other The version to compare to.
      * @return Whether this version is strictly greater.
      * @since 1.1.0
      */
     public boolean isGreaterThan(Version other) {
-        require(other != null, "other must no be null");
-        return compareTo(other) > 0;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1808,8 +1654,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 2.1.0
      */
     public boolean isGreaterThanOrEqualTo(Version other) {
-        require(other != null, "other must no be null");
-        return compareTo(other) >= 0;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1824,8 +1669,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 1.1.0
      */
     public boolean isLowerThan(Version other) {
-        require(other != null, "other must no be null");
-        return compareTo(other) < 0;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1840,8 +1684,7 @@ public final class Version implements Comparable<Version>, Serializable {
      * @since 2.1.0
      */
     public boolean isLowerThanOrEqualTo(Version other) {
-        require(other != null, "other must no be null");
-        return compareTo(other) <= 0;
+        throw new UnsupportedOperationException("STUB: not implemented");
     }
 
     /**
@@ -1853,9 +1696,7 @@ public final class Version implements Comparable<Version>, Serializable {
      */
     private Object readResolve() throws ObjectStreamException {
         if (this.preRelease != null || this.buildMetaData != null) {
-            return createInternal(this.major, this.minor, this.patch,
-                    this.preRelease,
-                    this.buildMetaData);
+            return createInternal(this.major, this.minor, this.patch, this.preRelease, this.buildMetaData);
         }
         return this;
     }
